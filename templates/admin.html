@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}Administración | ESSENCE Perfumería{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+    <!-- 1. Pantalla de acceso protegido -->
+    <div id="admin-login-box" class="max-w-md mx-auto my-12 bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
+        <div class="w-12 h-12 bg-gray-900 text-white rounded-xl flex items-center justify-center mb-4">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+        </div>
+        <h1 class="text-xl font-bold text-gray-900">Panel de Administración</h1>
+        <p class="text-sm text-gray-500 mt-1 mb-6">Ingresá la clave de administrador para gestionar el catálogo y el stock.</p>
+
+        <form id="form-admin-login" class="space-y-4">
+            <div>
+                <label for="input-admin-password" class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5">
+                    Clave de acceso
+                </label>
+                <input type="password" id="input-admin-password" required placeholder="••••••••"
+                    class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+            </div>
+
+            <p id="admin-login-error" class="hidden text-sm text-red-600 font-medium"></p>
+
+            <button type="submit"
+                class="w-full bg-gray-900 text-white font-semibold py-2.5 px-6 rounded-full hover:bg-amber-600 transition">
+                Ingresar al panel
+            </button>
+        </form>
+    </div>
+
+    <!-- 2. Contenido del Panel (oculto hasta validar clave) -->
+    <div id="admin-panel-contenido" class="hidden space-y-8">
+        
+        <!-- Cabecera -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <span class="text-xs font-bold uppercase tracking-widest text-amber-600">Backoffice</span>
+                <h1 class="text-2xl font-bold text-gray-900">Gestión de Perfumes y Stock</h1>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/" class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-full hover:border-gray-900 transition">
+                    Ver tienda pública
+                </a>
+                <button type="button" id="btn-admin-logout"
+                    class="px-4 py-2 text-sm font-medium text-red-600 bg-red-50 rounded-full hover:bg-red-100 transition">
+                    Bloquear panel
+                </button>
+            </div>
+        </div>
+
+        <!-- Bloque A: Formulario para cargar un perfume nuevo -->
+        <section class="bg-white rounded-2xl border border-gray-200 p-6 sm:p-8 shadow-sm">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 id="titulo-form-perfume" class="text-lg font-bold text-gray-900">Cargar nuevo perfume</h2>
+                    <p id="subtitulo-form-perfume" class="text-sm text-gray-500">Se publicará inmediatamente en el catálogo principal.</p>
+                </div>
+                <button type="button" id="btn-cancelar-edicion"
+                    class="hidden px-4 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 rounded-full hover:bg-gray-200 transition">
+                    Cancelar edición
+                </button>
+            </div>
+
+            <form id="form-nuevo-perfume" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Marca *</label>
+                        <input type="text" id="nuevo-marca" required placeholder="Ej. Versace"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Nombre *</label>
+                        <input type="text" id="nuevo-nombre" required placeholder="Ej. Eros Flame"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Concentración *</label>
+                        <select id="nuevo-concentracion"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                            <option value="EDP">EDP (Eau de Parfum)</option>
+                            <option value="EDT">EDT (Eau de Toilette)</option>
+                            <option value="Parfum">Parfum</option>
+                            <option value="Extrait">Extrait de Parfum</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Volumen (ml) *</label>
+                        <input type="number" id="nuevo-volumen" required min="1" value="100"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Precio normal ($) *</label>
+                        <input type="number" id="nuevo-precio" required min="1" step="0.01" placeholder="145000"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Precio oferta ($)</label>
+                        <input type="number" id="nuevo-descuento" min="1" step="0.01" placeholder="Opcional"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">Stock inicial *</label>
+                        <input type="number" id="nuevo-stock" required min="0" value="10"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">URL de imagen</label>
+                        <input type="url" id="nuevo-imagen" placeholder="Vacío = imagen automática"
+                            class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:bg-white focus:border-gray-900 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Constructor rápido de Acordes Principales -->
+                <div class="p-4 bg-gray-50 rounded-xl border border-gray-200">
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-xs font-bold uppercase tracking-wider text-gray-700">
+                            Acordes principales (para el gráfico de detalle)
+                        </label>
+                        <button type="button" id="btn-agregar-acorde"
+                            class="text-xs font-semibold text-amber-700 hover:text-amber-900">
+                            + Agregar otro acorde
+                        </button>
+                    </div>
+                    <div id="contenedor-inputs-acordes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <!-- Filas generadas desde admin.js -->
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+                    <p id="mensaje-nuevo-perfume" class="text-sm font-medium"></p>
+                    <button type="submit" id="btn-crear-perfume"
+                        class="px-8 py-3 bg-gray-900 text-white text-sm font-semibold rounded-full hover:bg-amber-600 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                        Guardar perfume en catálogo
+                    </button>
+
+                </div>
+            </form>
+        </section>
+
+        <!-- Bloque B: Tabla de edición rápida de precios y stock -->
+        <section class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            <div class="p-6 border-b border-gray-200">
+                <h2 class="text-lg font-bold text-gray-900">Inventario actual</h2>
+                <p class="text-sm text-gray-500">Modificá precios, ofertas, stock o visibilidad y presioná Guardar en la fila correspondiente.</p>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 border-b border-gray-200 text-xs font-bold uppercase tracking-wider text-gray-500">
+                            <th class="py-3.5 px-4">Perfume</th>
+                            <th class="py-3.5 px-4">Precio ($)</th>
+                            <th class="py-3.5 px-4">Oferta ($)</th>
+                            <th class="py-3.5 px-4">Stock</th>
+                            <th class="py-3.5 px-4 text-center">Visible</th>
+                            <th class="py-3.5 px-4 text-right">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabla-admin-productos" class="divide-y divide-gray-100 text-sm">
+                        <!-- Filas inyectadas por admin.js -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

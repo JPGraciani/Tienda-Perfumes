@@ -97,13 +97,17 @@ function renderizarFicha(p) {
     // }
 
     // Acordes principales (barras proporcionales estilo Fragrantica)
+        // Acordes principales (ordenados de mayor a menor intensidad)
     const contenedorAcordes = document.getElementById("detalle-acordes");
     if (Array.isArray(p.acordes) && p.acordes.length > 0) {
-        contenedorAcordes.innerHTML = p.acordes
+        const acordesOrdenados = [...p.acordes].sort(
+            (a, b) => Number(b.porcentaje) - Number(a.porcentaje)
+        );
+
+        contenedorAcordes.innerHTML = acordesOrdenados
             .map((acorde) => {
                 const clave = acorde.nombre.toLowerCase().trim();
                 const estilo = PALETA_ACORDES[clave] || { bg: "#374151", text: "#ffffff" };
-                // Mínimo 38% de ancho para que el texto siempre entre cómodo dentro de la barra
                 const ancho = Math.max(38, Math.min(100, Number(acorde.porcentaje) || 50));
 
                 return `
@@ -119,20 +123,34 @@ function renderizarFicha(p) {
     }
 
 
+
     // Stock disponible y estado de los botones
+        // Aviso de stock (oculto si hay más de 2 unidades; alerta si quedan 1 o 2)
+    const contenedorStock = document.getElementById("contenedor-alerta-stock");
+    const badgeStock = document.getElementById("badge-stock");
     const textoStock = document.getElementById("detalle-stock");
     const puntoStock = document.getElementById("indicador-stock-punto");
     const btnAgregar = document.getElementById("btn-agregar-carrito");
 
-    if (p.stock > 0) {
-        textoStock.textContent = `Stock disponible: ${p.stock} ${p.stock === 1 ? "unidad" : "unidades"}`;
-        puntoStock.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+    if (p.stock > 3) {
+        // Hay stock suficiente: no mostramos ningún mensaje ni número
+        contenedorStock.classList.add("hidden");
+    } else if (p.stock > 0) {
+        // Quedan 1 o 2 unidades: mostramos alerta llamativa sin revelar el número exacto
+        contenedorStock.classList.remove("hidden");
+        badgeStock.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-amber-100 text-amber-900 border border-amber-300";
+        puntoStock.className = "w-2 h-2 rounded-full bg-amber-500 animate-pulse";
+        textoStock.textContent = "¡Últimas unidades!";
     } else {
+        // Stock en 0
+        contenedorStock.classList.remove("hidden");
+        badgeStock.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-red-50 text-red-700 border border-red-200";
+        puntoStock.className = "w-2 h-2 rounded-full bg-red-500";
         textoStock.textContent = "Sin stock disponible";
-        puntoStock.className = "w-2.5 h-2.5 rounded-full bg-red-500";
         btnAgregar.disabled = true;
         btnAgregar.textContent = "Agotado";
     }
+
 
     actualizarBotonesCantidad();
 }
