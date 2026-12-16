@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Detalle de Fragancia | ESSENCE Perfumería{% endblock %}
+
+{% block content %}
+<div id="contenedor-detalle" data-producto-id="{{ producto_id }}">
+    
+    <!-- Enlace para volver al catálogo -->
+    <div class="mb-6">
+        <a href="/" class="inline-flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-gray-900 transition">
+            <span>&larr;</span> Volver al catálogo
+        </a>
+    </div>
+
+    <!-- Estado de carga inicial -->
+    <div id="estado-carga" class="bg-white rounded-2xl border border-gray-200 p-12 text-center text-gray-500">
+        Cargando ficha del perfume...
+    </div>
+
+    <!-- Estado de error (si el ID no existe) -->
+    <div id="estado-error" class="hidden bg-white rounded-2xl border border-gray-200 p-12 text-center">
+        <h1 class="text-xl font-bold text-gray-900">No encontramos esa fragancia</h1>
+        <p class="text-gray-500 text-sm mt-1 mb-6">Es posible que el enlace sea incorrecto o el producto ya no esté disponible.</p>
+        <a href="/" class="px-6 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-gray-800 transition">
+            Ir a la tienda
+        </a>
+    </div>
+
+    <!-- Ficha del Producto (oculta hasta que llegan los datos) -->
+    <div id="ficha-producto" class="hidden bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="grid grid-cols-1 md:grid-cols-2">
+            
+            <!-- Columna Izquierda: Imagen -->
+            <div class="relative bg-gray-100 aspect-[4/5] md:aspect-auto flex items-center justify-center">
+                <img id="detalle-imagen" src="" alt="" class="w-full h-full object-cover">
+                <span id="detalle-badge-descuento"
+                    class="hidden absolute top-4 left-4 bg-amber-500 text-gray-950 text-xs font-bold px-3 py-1 rounded-full shadow-sm">
+                </span>
+            </div>
+
+            <!-- Columna Derecha: Información, Notas, Stock y Compra -->
+            <div class="p-6 sm:p-10 flex flex-col justify-between">
+                <div>
+                    <!-- Marca y Concentración -->
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="detalle-marca" class="text-xs font-bold uppercase tracking-widest text-amber-600"></span>
+                        <span id="detalle-concentracion" class="px-3 py-1 text-xs font-semibold bg-gray-100 text-gray-700 rounded-full"></span>
+                    </div>
+
+                    <!-- Nombre y Presentación -->
+                    <h1 id="detalle-nombre" class="text-2xl sm:text-3xl font-bold text-gray-900 mt-2"></h1>
+                    <p id="detalle-volumen" class="text-sm text-gray-500 mt-1"></p>
+
+                    <!-- Precio -->
+                    <div class="mt-6 pb-6 border-b border-gray-100">
+                        <p id="detalle-precio-anterior" class="hidden text-sm text-gray-400 line-through"></p>
+                        <p id="detalle-precio-final" class="text-3xl font-bold text-gray-900"></p>
+                    </div>
+
+            <!-- Acordes Principales (Estilo gráfico proporcional) -->
+                    <div class="mt-6">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">
+                            Acordes principales
+                        </h2>
+                        <div id="detalle-acordes" class="flex flex-col gap-0.5 w-full max-w-md">
+                            <!-- Se inyectan las barras proporcionales desde detalle.js -->
+                        </div>
+                    </div>
+    
+                <!-- Notas Olfativas -->
+                    <!-- <div class="mt-6">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">
+                            Notas olfativas principales
+                        </h2>
+                        <div id="detalle-notas" class="flex flex-wrap gap-2"> -->
+                            <!-- Se inyectan como etiquetas desde detalle.js -->
+                        <!-- </div>
+                    </div> -->
+
+                    <!-- Stock Disponible -->
+                    <div class="mt-6 flex items-center gap-2 text-sm">
+                        <span id="indicador-stock-punto" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span id="detalle-stock" class="font-medium text-gray-700"></span>
+                    </div>
+                </div>
+
+                <!-- Selector de Cantidad y Botón Agregar al Carrito -->
+                <div class="mt-8 pt-6 border-t border-gray-100">
+                    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                        
+                        <!-- Control - / cantidad / + -->
+                        <div class="flex items-center justify-between border border-gray-300 rounded-full px-4 py-2 sm:w-36">
+                            <button type="button" id="btn-restar-cantidad"
+                                class="text-lg font-bold text-gray-600 hover:text-gray-900 disabled:opacity-30 px-2">
+                                &minus;
+                            </button>
+                            <span id="valor-cantidad" class="font-semibold text-gray-900 select-none">1</span>
+                            <button type="button" id="btn-sumar-cantidad"
+                                class="text-lg font-bold text-gray-600 hover:text-gray-900 disabled:opacity-30 px-2">
+                                +
+                            </button>
+                        </div>
+
+                        <!-- Botón Principal -->
+                        <button type="button" id="btn-agregar-carrito"
+                            class="flex-1 bg-gray-900 text-white font-semibold py-3 px-6 rounded-full hover:bg-amber-600 transition disabled:bg-gray-300 disabled:cursor-not-allowed">
+                            Agregar al carrito
+                        </button>
+                    </div>
+
+                    <!-- Mensaje de confirmación o alerta de stock -->
+                    <p id="mensaje-carrito" class="hidden text-sm font-medium mt-3"></p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/detalle.js') }}"></script>
+{% endblock %}
