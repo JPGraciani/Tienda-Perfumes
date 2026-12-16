@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask, jsonify
+from flask import Flask, jsonify, render_template
 from supabase import Client, create_client
 
 # Cargar variables desde el archivo .env
@@ -16,7 +16,7 @@ supabase: Client = create_client(url, key)
 
 @app.route("/")
 def inicio():
-    return "Servidor de Perfumería funcionando correctamente"
+    return render_template("index.html")
 
 
 @app.route("/api/productos")
@@ -30,3 +30,5 @@ def obtener_productos():
 
 if __name__ == "__main__":
     app.run(debug=True)
+
+
