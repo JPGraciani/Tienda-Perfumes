@@ -87,7 +87,68 @@
         {% block content %}{% endblock %}
     </main>
 
+    <!-- Carrito Lateral Desplegable (Drawer Global) -->
+    <div id="carrito-overlay" class="fixed inset-0 z-50 hidden">
+        <!-- Fondo oscuro semitransparente -->
+        <div id="carrito-backdrop" class="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity"></div>
+
+        <!-- Panel derecho deslizable -->
+        <aside id="carrito-panel"
+            class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out">
+            
+            <!-- Cabecera del carrito -->
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg font-bold text-gray-900">Tu Carrito</h2>
+                    <span id="drawer-cantidad-items" class="text-xs font-semibold bg-gray-100 text-gray-700 px-2.5 py-0.5 rounded-full">
+                        0
+                    </span>
+                </div>
+                <button id="btn-cerrar-carrito" type="button" aria-label="Cerrar carrito"
+                    class="p-2 rounded-full text-gray-500 hover:bg-gray-100 hover:text-gray-900 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Lista de productos agregados -->
+            <div id="carrito-lista-items" class="flex-1 overflow-y-auto p-6 space-y-4">
+                <!-- Se renderiza dinámicamente desde static/js/carrito.js -->
+            </div>
+
+            <!-- Estado cuando el carrito está vacío -->
+            <div id="carrito-vacio" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <svg class="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                </svg>
+                <p class="text-gray-800 font-semibold">Tu carrito está vacío</p>
+                <p class="text-gray-500 text-sm mt-1 mb-6">Explorá nuestras fragancias y agregá tus favoritas.</p>
+                <button type="button" id="btn-seguir-comprando"
+                    class="px-5 py-2.5 bg-gray-900 text-white text-sm font-medium rounded-full hover:bg-amber-600 transition">
+                    Explorar catálogo
+                </button>
+            </div>
+
+            <!-- Pie con Subtotal y Botón de Checkout -->
+            <div id="carrito-footer" class="p-6 border-t border-gray-200 bg-gray-50">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="text-sm text-gray-600">Subtotal</span>
+                    <span id="carrito-subtotal" class="text-xl font-bold text-gray-900">$ 0</span>
+                </div>
+                <p class="text-xs text-gray-400 mb-4">El costo de envío se calcula al finalizar la compra.</p>
+                
+                <a href="/checkout"
+                    class="block w-full text-center bg-gray-900 text-white font-semibold py-3 px-6 rounded-full hover:bg-amber-600 transition">
+                    Finalizar compra
+                </a>
+            </div>
+        </aside>
+    </div>
+ 
+    
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
+    <script src="{{ url_for('static', filename='js/carrito.js') }}"></script>
