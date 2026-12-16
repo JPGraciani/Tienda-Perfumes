@@ -78,11 +78,15 @@
                     </div> -->
 
                     <!-- Stock Disponible -->
-                    <div class="mt-6 flex items-center gap-2 text-sm">
-                        <span id="indicador-stock-punto" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                        <span id="detalle-stock" class="font-medium text-gray-700"></span>
+                                    <!-- Aviso de escasez (solo visible si quedan <= 2 unidades o está agotado) -->
+                    <div id="contenedor-alerta-stock" class="hidden mt-6">
+                        <span id="badge-stock"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wide">
+                            <span id="indicador-stock-punto" class="w-2 h-2 rounded-full"></span>
+                            <span id="detalle-stock"></span>
+                        </span>
                     </div>
-                </div>
+
 
                 <!-- Selector de Cantidad y Botón Agregar al Carrito -->
                 <div class="mt-8 pt-6 border-t border-gray-100">

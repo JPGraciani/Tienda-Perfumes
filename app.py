@@ -2,6 +2,8 @@ import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from supabase import Client, create_client
+from urllib.parse import quote_plus
+
 
 # Cargar variables desde el archivo .env
 load_dotenv()
@@ -12,6 +14,13 @@ app = Flask(__name__)
 url = os.environ.get("SUPABASE_URL")
 key = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin1234")
+
+
+def es_admin_valido():
+    clave_recibida = request.headers.get("X-Admin-Password", "")
+    return bool(ADMIN_PASSWORD) and clave_recibida == ADMIN_PASSWORD
+
 
 
 @app.route("/")
@@ -171,6 +180,174 @@ def crear_orden():
     except Exception as e:
         print("Error al procesar la orden:", e)
         return jsonify({"error": "Ocurrió un error interno al procesar la compra"}), 500
+
+@app.route("/admin")
+def vista_admin():
+    return render_template("admin.html")
+
+
+@app.route("/api/admin/login", methods=["POST"])
+def admin_login():
+    datos = request.get_json() or {}
+    if datos.get("password") == ADMIN_PASSWORD:
+        return jsonify({"ok": True})
+    return jsonify({"error": "Contraseña de administrador incorrecta"}), 401
+
+
+@app.route("/api/admin/productos", methods=["GET"])
+def admin_listar_productos():
+    if not es_admin_valido():
+        return jsonify({"error": "No autorizado"}), 401
+
+    respuesta = supabase.table("productos").select("*").order("id").execute()
+    return jsonify(respuesta.data)
+
+
+@app.route("/api/admin/productos", methods=["POST"])
+def admin_crear_producto():
+    if not es_admin_valido():
+        return jsonify({"error": "No autorizado"}), 401
+
+    datos = request.get_json() or {}
+    nombre = datos.get("nombre", "").strip()
+    marca = datos.get("marca", "").strip()
+    concentracion = datos.get("concentracion", "EDP").strip()
+
+    try:
+        volumen_ml = int(datos.get("volumen_ml", 0))
+        precio = float(datos.get("precio", 0))
+        stock = int(datos.get("stock", 0))
+        precio_desc_raw = datos.get("precio_descuento")
+        precio_descuento = (
+            float(precio_desc_raw)
+            if precio_desc_raw not in (None, "", 0, "0")
+            else None
+        )
+    except (ValueError, TypeError):
+        return jsonify({"error": "Revisá que volumen, precio y stock sean números válidos"}), 400
+
+    if not nombre or not marca or volumen_ml <= 0 or precio <= 0 or stock < 0:
+        return jsonify({"error": "Completá marca, nombre, volumen, precio y stock correctamente"}), 400
+
+    if precio_descuento is not None and precio_descuento >= precio:
+        return jsonify({"error": "El precio con descuento debe ser menor al precio normal"}), 400
+
+    imagen_url = datos.get("imagen_url", "").strip()
+    if not imagen_url:
+        texto_placeholder = quote_plus(f"{marca} {nombre} {volumen_ml}ml")
+        imagen_url = f"https://placehold.co/400x500?text={texto_placeholder}"
+
+    nuevo_perfume = {
+        "nombre": nombre,
+        "marca": marca,
+        "concentracion": concentracion,
+        "volumen_ml": volumen_ml,
+        "notas_olfativas": datos.get("notas_olfativas", "").strip(),
+        "precio": precio,
+        "precio_descuento": precio_descuento,
+        "stock": stock,
+        "imagen_url": imagen_url,
+        "activo": True,
+        "acordes": datos.get("acordes", [])
+    }
+
+    respuesta = supabase.table("productos").insert(nuevo_perfume).execute()
+    return jsonify(respuesta.data[0]), 201
+
+
+@app.route("/api/admin/productos/<int:producto_id>", methods=["PUT"])
+def admin_actualizar_producto(producto_id):
+    if not es_admin_valido():
+        return jsonify({"error": "No autorizado"}), 401
+
+    datos = request.get_json() or {}
+
+    try:
+        precio = float(datos.get("precio", 0))
+        stock = int(datos.get("stock", 0))
+        precio_desc_raw = datos.get("precio_descuento")
+        precio_descuento = (
+            float(precio_desc_raw)
+            if precio_desc_raw not in (None, "", 0, "0")
+            else None
+        )
+    except (ValueError, TypeError):
+        return jsonify({"error": "Valores numéricos inválidos"}), 400
+
+    if precio <= 0 or stock < 0:
+        return jsonify({"error": "El precio debe ser mayor a 0 y el stock no puede ser negativo"}), 400
+
+    if precio_descuento is not None and precio_descuento >= precio:
+        return jsonify({"error": "El precio con descuento debe ser menor al precio normal"}), 400
+
+    campos_actualizar = {
+        "precio": precio,
+        "precio_descuento": precio_descuento,
+        "stock": stock,
+    }
+
+    if "activo" in datos:
+        campos_actualizar["activo"] = bool(datos["activo"])
+
+    # Si viene desde el formulario de edición completa, actualizamos también ficha y acordes
+    if "nombre" in datos and "marca" in datos:
+        nombre = datos.get("nombre", "").strip()
+        marca = datos.get("marca", "").strip()
+        volumen_ml = int(datos.get("volumen_ml", 0))
+
+        if not nombre or not marca or volumen_ml <= 0:
+            return jsonify({"error": "Marca, nombre y volumen son obligatorios"}), 400
+
+        imagen_url = datos.get("imagen_url", "").strip()
+        if not imagen_url:
+            texto_placeholder = quote_plus(f"{marca} {nombre} {volumen_ml}ml")
+            imagen_url = f"https://placehold.co/400x500?text={texto_placeholder}"
+
+        campos_actualizar.update({
+            "nombre": nombre,
+            "marca": marca,
+            "concentracion": datos.get("concentracion", "EDP").strip(),
+            "volumen_ml": volumen_ml,
+            "imagen_url": imagen_url,
+            "acordes": datos.get("acordes", [])
+        })
+
+    respuesta = (
+        supabase.table("productos")
+        .update(campos_actualizar)
+        .eq("id", producto_id)
+        .execute()
+    )
+
+    if not respuesta.data:
+        return jsonify({"error": "Producto no encontrado"}), 404
+
+    return jsonify(respuesta.data[0])
+
+
+@app.route("/api/admin/productos/<int:producto_id>", methods=["DELETE"])
+def admin_eliminar_producto(producto_id):
+    if not es_admin_valido():
+        return jsonify({"error": "No autorizado"}), 401
+
+    try:
+        respuesta = (
+            supabase.table("productos")
+            .delete()
+            .eq("id", producto_id)
+            .execute()
+        )
+        if not respuesta.data:
+            return jsonify({"error": "Producto no encontrado"}), 404
+
+        return jsonify({"mensaje": "Producto eliminado correctamente"})
+    except Exception as e:
+        error_str = str(e)
+        if "23503" in error_str or "foreign key" in error_str.lower():
+            return jsonify({
+                "error": "No se puede eliminar porque ya tiene órdenes de compra registradas. Destildá 'Visible' para ocultarlo de la tienda."
+            }), 409
+        return jsonify({"error": "Error al eliminar el producto"}), 500
 
 
 if __name__ == "__main__":
