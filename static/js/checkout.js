@@ -77,11 +77,16 @@ async function procesarCompra(e) {
             return;
         }
 
-        // 1. Vaciar carrito y actualizar contador global del Navbar
+     // 1. Vaciar carrito y actualizar contador global del Navbar
         localStorage.removeItem("carrito_perfumes");
         if (typeof actualizarContadorCarrito === "function") {
             actualizarContadorCarrito();
-        }
+            }
+
+     // 2. Redirigir a la pasarela de pago (Mercado Pago Sandbox)
+        btnConfirmar.textContent = "Redirigiendo a Mercado Pago...";
+        window.location.href = resultado.checkout_url;
+
 
         // 2. Mostrar pantalla de comprobante con el ID real generado en Supabase
         document.getElementById("comprobante-orden-id").textContent = resultado.orden_id;

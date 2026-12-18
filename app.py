@@ -1,3 +1,4 @@
+import requests
 import os
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
@@ -15,6 +16,7 @@ url = os.environ.get("SUPABASE_URL")
 key = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin1234")
+MP_ACCESS_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
 
 
 def es_admin_valido():
@@ -171,15 +173,171 @@ def crear_orden():
                 "stock": item["nuevo_stock"]
             }).eq("id", item["producto_id"]).execute()
 
+                # 5. Generar preferencia de pago en Mercado Pago Sandbox
+        proto = request.headers.get("X-Forwarded-Proto", request.scheme).split(",")[0].strip()
+        base_url = f"{proto}://{request.host}"
+
+        checkout_url = f"/pago-sandbox/{orden_id}"
+
+        if MP_ACCESS_TOKEN:
+            preferencia_payload = {
+                "items": [
+                    {
+                        "title": f"Orden #{orden_id} - ESSENCE Perfumería",
+                        "quantity": 1,
+                        "currency_id": "ARS",
+                        "unit_price": round(total_orden, 2)
+                    }
+                ],
+                "payer": {
+                    "name": nombre,
+                    "email": email
+                },
+                "external_reference": str(orden_id),
+                "back_urls": {
+                    "success": f"{base_url}/checkout/resultado?orden_id={orden_id}",
+                    "failure": f"{base_url}/checkout/resultado?orden_id={orden_id}",
+                    "pending": f"{base_url}/checkout/resultado?orden_id={orden_id}"
+                }
+            }
+            if base_url.startswith("https://"):
+                preferencia_payload["auto_return"] = "approved"
+                preferencia_payload["notification_url"] = f"{base_url}/api/webhooks/mercadopago"
+
+
+            mp_resp = requests.post(
+                "https://api.mercadopago.com/checkout/preferences",
+                json=preferencia_payload,
+                headers={
+                    "Authorization": f"Bearer {MP_ACCESS_TOKEN}",
+                    "Content-Type": "application/json"
+                },
+                timeout=10
+            )
+
+            if mp_resp.status_code in (200, 201):
+                mp_data = mp_resp.json()
+                checkout_url = mp_data.get("init_point") or mp_data.get("sandbox_init_point")
+            else:
+                print("Error Mercado Pago:", mp_resp.text)
+                return jsonify({"error": "No se pudo iniciar la pasarela de pago. Revisá tu MP_ACCESS_TOKEN."}), 502
+
         return jsonify({
-            "mensaje": "Orden registrada con éxito",
+            "mensaje": "Orden creada, redirigiendo al pago",
             "orden_id": orden_id,
-            "total": total_orden
+            "total": total_orden,
+            "checkout_url": checkout_url
         }), 201
+
 
     except Exception as e:
         print("Error al procesar la orden:", e)
         return jsonify({"error": "Ocurrió un error interno al procesar la compra"}), 500
+
+@app.route("/pago-sandbox/<int:orden_id>")
+def vista_pago_sandbox(orden_id):
+    res = supabase.table("ordenes").select("id, total, estado").eq("id", orden_id).execute()
+    if not res.data:
+        return "Orden no encontrada", 404
+    return render_template("pago_sandbox.html", orden=res.data[0])
+
+
+@app.route("/checkout/resultado")
+def vista_resultado_pago():
+    return render_template("resultado_pago.html")
+
+
+@app.route("/api/ordenes/<int:orden_id>/confirmar-pago", methods=["POST"])
+def confirmar_pago_orden(orden_id):
+    datos = request.get_json() or {}
+    payment_id = str(datos.get("payment_id", "")).strip()
+    status_recibido = str(datos.get("status", "")).strip().lower()
+
+    res_orden = (
+        supabase.table("ordenes")
+        .select("id, total, estado, direccion_envio, id_pago_externo, usuarios(nombre, email)")
+        .eq("id", orden_id)
+        .execute()
+    )
+
+    if not res_orden.data:
+        return jsonify({"error": "Orden no encontrada"}), 404
+
+    orden = res_orden.data[0]
+    estado_verificado = status_recibido
+
+    # Si hay token real de MP y un payment_id numérico, verificamos el pago contra la API oficial
+    if MP_ACCESS_TOKEN and payment_id.isdigit():
+        mp_check = requests.get(
+            f"https://api.mercadopago.com/v1/payments/{payment_id}",
+            headers={"Authorization": f"Bearer {MP_ACCESS_TOKEN}"},
+            timeout=10
+        )
+        if mp_check.status_code == 200:
+            estado_verificado = mp_check.json().get("status", status_recibido)
+
+    if estado_verificado == "approved":
+        supabase.table("ordenes").update({
+            "estado": "pagada",
+            "id_pago_externo": payment_id or f"MP-SANDBOX-{orden_id}"
+        }).eq("id", orden_id).execute()
+        orden["estado"] = "pagada"
+        orden["id_pago_externo"] = payment_id
+    elif estado_verificado == "rejected":
+        supabase.table("ordenes").update({
+            "estado": "cancelada"
+        }).eq("id", orden_id).execute()
+        orden["estado"] = "cancelada"
+
+    return jsonify(orden)
+
+@app.route("/api/webhooks/mercadopago", methods=["POST"])
+def webhook_mercadopago():
+    if not MP_ACCESS_TOKEN:
+        return jsonify({"ok": True}), 200
+
+    datos = request.get_json(silent=True) or {}
+    tipo = datos.get("type") or request.args.get("type") or request.args.get("topic")
+    payment_id = (
+        (datos.get("data") or {}).get("id")
+        or request.args.get("data.id")
+        or request.args.get("id")
+    )
+
+    if tipo != "payment" or not payment_id:
+        return jsonify({"ok": True}), 200
+
+    try:
+        mp_check = requests.get(
+            f"https://api.mercadopago.com/v1/payments/{payment_id}",
+            headers={"Authorization": f"Bearer {MP_ACCESS_TOKEN}"},
+            timeout=10
+        )
+        if mp_check.status_code != 200:
+            return jsonify({"ok": True}), 200
+
+        pago = mp_check.json()
+        external_ref = str(pago.get("external_reference", "")).strip()
+        status_pago = str(pago.get("status", "")).lower()
+
+        if not external_ref.isdigit():
+            return jsonify({"ok": True}), 200
+
+        orden_id = int(external_ref)
+
+        if status_pago == "approved":
+            supabase.table("ordenes").update({
+                "estado": "pagada",
+                "id_pago_externo": str(payment_id)
+            }).eq("id", orden_id).execute()
+        elif status_pago == "rejected":
+            supabase.table("ordenes").update({
+                "estado": "cancelada"
+            }).eq("id", orden_id).execute()
+    except Exception as e:
+        print("Error procesando webhook MP:", e)
+
+    return jsonify({"ok": True}), 200
 
 @app.route("/admin")
 def vista_admin():
@@ -353,4 +511,7 @@ def admin_eliminar_producto(producto_id):
 if __name__ == "__main__":
     app.run(debug=True)
 
+if __name__ == "__main__":
+    puerto = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=puerto, debug=True)
 
