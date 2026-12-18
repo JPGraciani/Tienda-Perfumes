@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sandbox de Pago | ESSENCE{% endblock %}
+{% block content %}
+<div class="max-w-md mx-auto my-12 bg-white rounded-2xl border border-gray-200 p-8 text-center shadow-sm">
+    <span class="inline-block px-3 py-1 text-xs font-bold uppercase bg-sky-100 text-sky-800 rounded-full mb-3">
+        Entorno Sandbox (Sin Token MP)
+    </span>
+    <h1 class="text-xl font-bold text-gray-900">Orden #{{ orden.id }}</h1>
+    <p class="text-3xl font-bold text-gray-900 my-4">$ {{ "{:,.0f}".format(orden.total).replace(",", ".") }}</p>
+    <p class="text-xs text-gray-500 mb-6">Simulá la respuesta de la pasarela para verificar el cambio de estado en Supabase.</p>
+    <div class="space-y-3">
+        <a href="/checkout/resultado?orden_id={{ orden.id }}&status=approved&payment_id=SIM-{{ orden.id }}99"
+           class="block w-full py-3 bg-sky-600 text-white font-semibold rounded-full hover:bg-sky-700 transition">
+            Simular Pago Aprobado
+        </a>
+        <a href="/checkout/resultado?orden_id={{ orden.id }}&status=rejected"
+           class="block w-full py-2.5 bg-gray-100 text-gray-700 text-sm font-medium rounded-full hover:bg-gray-200 transition">
+            Simular Pago Rechazado
+        </a>
+    </div>
+</div>
+{% endblock %}
