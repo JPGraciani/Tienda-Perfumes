@@ -16,8 +16,10 @@ app = Flask(__name__)
 url = os.environ.get("SUPABASE_URL")
 key = os.environ.get("SUPABASE_KEY")
 supabase: Client = create_client(url, key)
-ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "admin1234")
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD")
 MP_ACCESS_TOKEN = os.environ.get("MP_ACCESS_TOKEN", "").strip()
+MODO_SANDBOX = os.environ.get("MODO_SANDBOX", "false").lower() == "true"
+
 
 
 def es_admin_valido():
@@ -279,32 +281,68 @@ def confirmar_pago_orden(orden_id):
         return jsonify({"error": "Orden no encontrada"}), 404
 
     orden = res_orden.data[0]
-    estado_verificado = status_recibido
 
-    # Si hay token real de MP y un payment_id numérico, verificamos el pago contra la API oficial
-    if MP_ACCESS_TOKEN and payment_id.isdigit():
-        mp_check = requests.get(
-            f"https://api.mercadopago.com/v1/payments/{payment_id}",
-            headers={"Authorization": f"Bearer {MP_ACCESS_TOKEN}"},
-            timeout=10
-        )
-        if mp_check.status_code == 200:
-            estado_verificado = mp_check.json().get("status", status_recibido)
+    # Evita modificar órdenes ya finalizadas (por ejemplo, bajar de "pagada" a "cancelada")
+    if orden.get("estado") in ("pagada", "enviada", "entregada"):
+        return jsonify(orden)
+
+    estado_verificado = None
+    id_pago_final = None
+
+    if MP_ACCESS_TOKEN:
+        if not payment_id.isdigit():
+            return jsonify({"error": "ID de pago inválido o faltante"}), 400
+
+        try:
+            mp_check = requests.get(
+                f"https://api.mercadopago.com/v1/payments/{payment_id}",
+                headers={"Authorization": f"Bearer {MP_ACCESS_TOKEN}"},
+                timeout=10
+            )
+        except requests.RequestException:
+            return jsonify({"error": "No se pudo verificar el pago con Mercado Pago"}), 502
+
+        if mp_check.status_code != 200:
+            return jsonify({"error": "Pago no encontrado en Mercado Pago"}), 502
+
+        pago_mp = mp_check.json()
+        estado_verificado = str(pago_mp.get("status", "")).strip().lower()
+        id_pago_final = payment_id
+
+        # Validar que el pago corresponda a esta orden (si la preferencia envió external_reference)
+        ext_ref = pago_mp.get("external_reference")
+        if ext_ref is not None and str(ext_ref) != str(orden_id):
+            return jsonify({"error": "El pago no corresponde a esta orden"}), 400
+
+        # Validar que el monto abonado cubra el total guardado en la orden
+        if estado_verificado == "approved":
+            monto_pagado = float(pago_mp.get("transaction_amount") or 0)
+            total_orden = float(orden.get("total") or 0)
+            if monto_pagado + 0.01 < total_orden:
+                return jsonify({"error": "El monto pagado no coincide con el total de la orden"}), 400
+
+    elif MODO_SANDBOX:
+        # Solo para pruebas locales con MODO_SANDBOX=true en .env (nunca activar en Render)
+        estado_verificado = status_recibido
+        id_pago_final = payment_id or f"MP-SANDBOX-{orden_id}"
+    else:
+        return jsonify({"error": "Pagos no configurados para verificación"}), 503
 
     if estado_verificado == "approved":
         supabase.table("ordenes").update({
             "estado": "pagada",
-            "id_pago_externo": payment_id or f"MP-SANDBOX-{orden_id}"
+            "id_pago_externo": id_pago_final
         }).eq("id", orden_id).execute()
         orden["estado"] = "pagada"
-        orden["id_pago_externo"] = payment_id
-    elif estado_verificado == "rejected":
+        orden["id_pago_externo"] = id_pago_final
+    elif estado_verificado in ("rejected", "cancelled"):
         supabase.table("ordenes").update({
             "estado": "cancelada"
         }).eq("id", orden_id).execute()
         orden["estado"] = "cancelada"
 
     return jsonify(orden)
+
 
 @app.route("/api/webhooks/mercadopago", methods=["POST"])
 def webhook_mercadopago():
