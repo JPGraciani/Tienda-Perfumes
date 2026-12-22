@@ -92,7 +92,17 @@ function resetearFormularioPerfume() {
     agregarFilaAcorde("fresco especiado", 100);
     agregarFilaAcorde("cítrico", 75);
     agregarFilaAcorde("amaderado", 60);
+
+    const inputArchivo = document.getElementById("nuevo-imagen-archivo");
+    const preview = document.getElementById("preview-imagen-perfume");
+    if (inputArchivo) inputArchivo.value = "";
+    if (preview) {
+        preview.src = "";
+        preview.classList.add("hidden");
+    }
 }
+
+
 
 
 // Carga los datos de un perfume existente en el formulario superior para editarlo
@@ -129,10 +139,32 @@ function iniciarEdicionPerfume(id) {
 }
 
 // 3. Crear o actualizar un perfume desde el formulario principal
+// Vista previa local apenas se selecciona un archivo
+document.addEventListener("DOMContentLoaded", () => {
+    const inputArchivo = document.getElementById("nuevo-imagen-archivo");
+    const preview = document.getElementById("preview-imagen-perfume");
+
+    if (inputArchivo && preview) {
+        inputArchivo.addEventListener("change", () => {
+            const archivo = inputArchivo.files[0];
+            if (!archivo) {
+                preview.src = "";
+                preview.classList.add("hidden");
+                return;
+            }
+            preview.src = URL.createObjectURL(archivo);
+            preview.classList.remove("hidden");
+        });
+    }
+});
+
+// 3. Crear o actualizar un perfume desde el formulario principal
 async function guardarFormularioPerfume(e) {
     e.preventDefault();
     const btn = document.getElementById("btn-crear-perfume");
     const msg = document.getElementById("mensaje-nuevo-perfume");
+    const inputArchivo = document.getElementById("nuevo-imagen-archivo");
+    const archivo = inputArchivo ? inputArchivo.files[0] : null;
 
     const acordes = [];
     const nombresUsados = new Set();
@@ -154,29 +186,73 @@ async function guardarFormularioPerfume(e) {
         return;
     }
 
-    acordes.sort((a, b) => b.porcentaje - a.porcentaje);
+    if (archivo) {
+        const tiposPermitidos = ["image/jpeg", "image/png", "image/webp"];
+        if (!tiposPermitidos.includes(archivo.type)) {
+            msg.className = "text-sm font-medium text-red-600";
+            msg.textContent = "Formato no permitido. Subí un archivo JPG, PNG o WEBP.";
+            return;
+        }
+        if (archivo.size > 2 * 1024 * 1024) {
+            msg.className = "text-sm font-medium text-red-600";
+            msg.textContent = "La imagen supera el límite máximo de 2 MB.";
+            return;
+        }
+    }
 
-    const payload = {
-        marca: document.getElementById("nuevo-marca").value.trim(),
-        nombre: document.getElementById("nuevo-nombre").value.trim(),
-        concentracion: document.getElementById("nuevo-concentracion").value,
-        volumen_ml: document.getElementById("nuevo-volumen").value,
-        precio: document.getElementById("nuevo-precio").value,
-        precio_descuento: document.getElementById("nuevo-descuento").value,
-        stock: document.getElementById("nuevo-stock").value,
-        imagen_url: document.getElementById("nuevo-imagen").value.trim(),
-        acordes
-    };
+    acordes.sort((a, b) => b.porcentaje - a.porcentaje);
 
     const esEdicion = productoEditandoId !== null;
     const url = esEdicion ? `/api/admin/productos/${productoEditandoId}` : "/api/admin/productos";
     const metodo = esEdicion ? "PUT" : "POST";
 
     btn.disabled = true;
-    btn.textContent = "Guardando...";
     msg.textContent = "";
 
+    let imagenUrl = document.getElementById("nuevo-imagen").value.trim();
+
     try {
+        // Paso 1: si eligieron un archivo, subirlo primero a Supabase Storage
+        if (archivo) {
+            btn.textContent = "Subiendo imagen...";
+            const formData = new FormData();
+            formData.append("imagen", archivo);
+
+            // Importante: NO poner Content-Type acá, el navegador arma el boundary solo
+            const resUpload = await fetch("/api/admin/upload-imagen", {
+                method: "POST",
+                headers: {
+                    "X-Admin-Password": obtenerClaveAdmin()
+                },
+                body: formData
+            });
+
+            const dataUpload = await resUpload.json();
+            if (!resUpload.ok) {
+                msg.className = "text-sm font-medium text-red-600";
+                msg.textContent = dataUpload.error || "No se pudo subir la imagen.";
+                btn.disabled = false;
+                btn.textContent = esEdicion ? "Guardar cambios del perfume" : "Guardar perfume en catálogo";
+                return;
+            }
+
+            imagenUrl = dataUpload.imagen_url;
+        }
+
+        // Paso 2: guardar el producto con la URL (nueva o existente)
+        btn.textContent = "Guardando...";
+        const payload = {
+            marca: document.getElementById("nuevo-marca").value.trim(),
+            nombre: document.getElementById("nuevo-nombre").value.trim(),
+            concentracion: document.getElementById("nuevo-concentracion").value,
+            volumen_ml: document.getElementById("nuevo-volumen").value,
+            precio: document.getElementById("nuevo-precio").value,
+            precio_descuento: document.getElementById("nuevo-descuento").value,
+            stock: document.getElementById("nuevo-stock").value,
+            imagen_url: imagenUrl,
+            acordes
+        };
+
         const res = await fetch(url, {
             method: metodo,
             headers: {
