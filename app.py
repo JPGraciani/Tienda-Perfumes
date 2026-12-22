@@ -1,5 +1,6 @@
 import requests
 import os
+import uuid
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from supabase import Client, create_client
@@ -481,6 +482,54 @@ def admin_actualizar_producto(producto_id):
         return jsonify({"error": "Producto no encontrado"}), 404
 
     return jsonify(respuesta.data[0])
+
+BUCKET_IMAGENES = "perfumes-img"
+MAX_TAMANO_IMAGEN_BYTES = 2 * 1024 * 1024  # 2 MB, igual que el bucket
+EXTENSIONES_PERMITIDAS = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+
+
+@app.route("/api/admin/upload-imagen", methods=["POST"])
+def admin_subir_imagen():
+    if not es_admin_valido():
+        return jsonify({"error": "No autorizado"}), 401
+
+    archivo = request.files.get("imagen")
+    if not archivo or not archivo.filename:
+        return jsonify({"error": "No se seleccionó ninguna imagen."}), 400
+
+    mime = (archivo.mimetype or "").lower()
+    if mime == "image/jpg":
+        mime = "image/jpeg"
+
+    if mime not in EXTENSIONES_PERMITIDAS:
+        return jsonify({"error": "Formato no permitido. Usá JPG, PNG o WEBP."}), 400
+
+    contenido = archivo.read(MAX_TAMANO_IMAGEN_BYTES + 1)
+    if not contenido:
+        return jsonify({"error": "El archivo está vacío."}), 400
+
+    if len(contenido) > MAX_TAMANO_IMAGEN_BYTES:
+        return jsonify({"error": "La imagen supera el límite máximo de 2 MB."}), 400
+
+    nombre_archivo = f"perfume-{uuid.uuid4().hex}{EXTENSIONES_PERMITIDAS[mime]}"
+
+    try:
+        supabase.storage.from_(BUCKET_IMAGENES).upload(
+            path=nombre_archivo,
+            file=contenido,
+            file_options={"content-type": mime},
+        )
+        url_publica = supabase.storage.from_(BUCKET_IMAGENES).get_public_url(nombre_archivo)
+        if isinstance(url_publica, str):
+            url_publica = url_publica.rstrip("?")
+        return jsonify({"imagen_url": url_publica}), 201
+    except Exception as e:
+        print("Error subiendo imagen a Supabase Storage:", e)
+        return jsonify({"error": "No se pudo subir la imagen a Supabase Storage."}), 500
 
 
 @app.route("/api/admin/productos/<int:producto_id>", methods=["DELETE"])
