@@ -74,7 +74,24 @@
         </div>
     </div>
 
-    <!-- Grilla Responsiva de Productos (3 columnas en desktop como en Figma) -->
+    <div class="flex flex-wrap items-center gap-2 mb-6">
+            <select id="f-marca" data-f="marca" class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm"><option value="">Todas las marcas</option></select>
+            <select id="f-acorde" data-f="acorde" class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm"><option value="">Todos los acordes</option></select>
+            <select id="f-ml" data-f="ml" class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm"><option value="">Todos los tamaños</option></select>
+            <input type="number" min="0" data-f="min" placeholder="Precio mín." class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm">
+            <input type="number" min="0" data-f="max" placeholder="Precio máx." class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm">
+            <select data-f="orden" class="px-3 py-2 bg-white border border-gray-300 rounded-full text-sm">
+                <option value="">Ordenar por</option>
+                <option value="vendidos">Más vendidos</option>
+                <option value="nuevos">Novedades</option>
+                <option value="menor">Menor precio</option>
+                <option value="mayor">Mayor precio</option>
+                <option value="descuento">Mayor descuento</option>
+            </select>
+            <a href="/" class="text-sm underline text-gray-500">Limpiar filtros</a>
+        </div>
+
+        <!-- Grilla Responsiva de Productos (3 columnas en desktop como en Figma) -->
     <div id="grilla-productos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <!-- Las tarjetas se inyectan dinámicamente desde static/js/catalogo.js -->
     </div>

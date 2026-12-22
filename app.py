@@ -34,10 +34,24 @@ def inicio():
 @app.route("/api/productos")
 def obtener_productos():
     # Consulta todos los perfumes activos en Supabase
-    respuesta = (
-        supabase.table("productos").select("*").eq("activo", True).execute()
-    )
-    return jsonify(respuesta.data)
+    productos = supabase.table("productos").select("*").eq("activo", True).execute().data
+    # Unidades vendidas (solo órdenes pagadas o enviadas)
+    vendidos = {}
+    try:
+        detalles = (
+            supabase.table("detalles_ordenes")
+            .select("producto_id, cantidad, ordenes!inner(estado)")
+            .in_("ordenes.estado", ["pagada", "enviada"])
+            .execute()
+        )
+        for d in detalles.data:
+            vendidos[d["producto_id"]] = vendidos.get(d["producto_id"], 0) + d["cantidad"]
+    except Exception as e:
+        print("No se pudieron calcular los más vendidos:", e)
+    for p in productos:
+        p["vendidos"] = vendidos.get(p["id"], 0)
+    return jsonify(productos)
+
 
 @app.route("/producto/<int:producto_id>")
 def vista_detalle_producto(producto_id):

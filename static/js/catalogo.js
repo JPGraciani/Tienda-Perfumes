@@ -2,6 +2,30 @@ let todosLosProductos = [];
 let filtroActual = "todos";
 let textoBusqueda = "";
 let slideActivo = 0;
+const filtros = Object.fromEntries(new URLSearchParams(location.search));
+const precioFinal = (p) => Number(p.precio_descuento ?? p.precio) < Number(p.precio) ? Number(p.precio_descuento) : Number(p.precio);
+const descuento = (p) => 1 - precioFinal(p) / p.precio;
+const acordesDe = (p) => (Array.isArray(p.acordes) ? p.acordes : []).map((a) => a.nombre.toLowerCase());
+
+function prepararFiltros() {
+    const llenar = (id, valores, sufijo = "") => {
+        const select = document.getElementById(id);
+        [...new Set(valores)].sort((a, b) => String(a).localeCompare(String(b), "es", { numeric: true }))
+            .forEach((v) => select.add(new Option(v + sufijo, v)));
+    };
+    llenar("f-marca", todosLosProductos.map((p) => p.marca));
+    llenar("f-acorde", todosLosProductos.flatMap(acordesDe));
+    llenar("f-ml", todosLosProductos.map((p) => p.volumen_ml), " ml");
+    document.querySelectorAll("[data-f]").forEach((el) => {
+        el.value = filtros[el.dataset.f] || "";
+        el.addEventListener("input", () => { filtros[el.dataset.f] = el.value; aplicarFiltros(); });
+    });
+    if (filtros.q) {
+        textoBusqueda = filtros.q.toLowerCase();
+        document.querySelectorAll("[id^=input-buscador]").forEach((i) => (i.value = filtros.q));
+    }
+    if (filtros.ofertas) filtrarPorCategoria("ofertas");
+}
 
 // 1. Pide los productos a nuestro backend Flask (/api/productos)
 async function cargarCatalogo() {
@@ -10,6 +34,7 @@ async function cargarCatalogo() {
         if (!respuesta.ok) throw new Error("Error al obtener productos");
         
         todosLosProductos = await respuesta.json();
+        prepararFiltros();
         aplicarFiltros();
     } catch (error) {
         console.error(error);
@@ -51,7 +76,9 @@ function renderizarProductos(lista) {
                 
                 <!-- Imagen y etiqueta de descuento -->
                 <div class="relative aspect-[4/5] bg-gray-100 overflow-hidden">
-                    <img src="${p.imagen_url}" alt="${p.marca} ${p.nombre}"
+                    ${botonFavorito(p.id)}
+                    ${p.stock <= 0 ? '<span class="absolute bottom-3 left-3 z-10 bg-gray-900 text-white text-xs font-bold px-2.5 py-1 rounded-full">Sin stock</span>' : ""}
+                    <img src="${p.imagen_url}" onerror="imagenRota(this)" loading="lazy" alt="${p.marca} ${p.nombre}"
                          class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                     
                     ${tieneDescuento ? `
@@ -111,8 +138,23 @@ function aplicarFiltros() {
             if (!textoCompleto.includes(textoBusqueda)) return false;
         }
 
+        if (filtros.fav && !obtenerFavoritos().includes(p.id)) return false;
+        if (filtros.marca && p.marca !== filtros.marca) return false;
+        if (filtros.acorde && !acordesDe(p).includes(filtros.acorde)) return false;
+        if (filtros.ml && String(p.volumen_ml) !== filtros.ml) return false;
+        if (filtros.min && precioFinal(p) < Number(filtros.min)) return false;
+        if (filtros.max && precioFinal(p) > Number(filtros.max)) return false;
         return true;
     });
+
+    const ordenes = {
+        vendidos: (a, b) => b.vendidos - a.vendidos,
+        nuevos: (a, b) => b.id - a.id,
+        menor: (a, b) => precioFinal(a) - precioFinal(b),
+        mayor: (a, b) => precioFinal(b) - precioFinal(a),
+        descuento: (a, b) => descuento(b) - descuento(a),
+    };
+    if (ordenes[filtros.orden]) filtrados.sort(ordenes[filtros.orden]);
 
     renderizarProductos(filtrados);
 }
