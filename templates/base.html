@@ -87,11 +87,53 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="bg-white border-t border-gray-200 text-sm text-gray-600">
-        <div class="max-w-7xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
-            <div id="como-comprar"><h3 class="font-bold text-gray-900 mb-1">Cómo comprar</h3><p>Elegí tu perfume, agregalo al carrito y finalizá la compra.</p></div>
-            <div id="envios"><h3 class="font-bold text-gray-900 mb-1">Envíos</h3><p>Hacemos envíos a todo el país.</p></div>
-            <div id="contacto"><h3 class="font-bold text-gray-900 mb-1">Contacto</h3><p>[Completá tu WhatsApp, Instagram o email]</p></div>
+    <!-- Pie de página (datos ficticios) -->
+    <footer class="mt-16 bg-gray-900 text-gray-300 border-t border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-10">
+
+            <section id="como-comprar">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-white mb-3">Cómo comprar</h3>
+                <ol class="text-sm space-y-2 text-gray-400 list-decimal list-inside">
+                    <li>Elegí tus perfumes y sumalos al carrito.</li>
+                    <li>Completá tus datos y seleccioná si preferís entrega a domicilio o punto de retiro.</li>
+                    <li>Aboná de forma segura con Mercado Pago.</li>
+                    <li>Te enviamos la confirmación y el código de seguimiento apenas despachamos tu pedido.</li>
+                </ol>
+            </section>
+
+            <section id="envios">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-white mb-3">Envíos</h3>
+                <p class="text-sm text-gray-400 leading-relaxed mb-3">
+                    Realizamos <span class="text-white font-medium">envíos a todo el país</span> en dos modalidades:
+                </p>
+                <ul class="text-sm space-y-2 text-gray-400">
+                    <li><span class="text-amber-500 font-medium">A domicilio:</span> entrega directa en la puerta de tu casa o trabajo.</li>
+                    <li><span class="text-amber-500 font-medium">Punto de retiro:</span> retirás tu paquete en la sucursal de correo más cercana cuando te quede cómodo.</li>
+                </ul>
+                <p class="text-xs text-gray-500 mt-3">Despachos dentro de las 24 a 48 hs hábiles una vez acreditado el pago. Todos los envíos incluyen seguimiento online.</p>
+            </section>
+
+            <section id="contacto">
+                <h3 class="text-sm font-semibold uppercase tracking-wider text-white mb-3">Contacto</h3>
+                <ul class="text-sm space-y-2 text-gray-400">
+                    <li>
+                        WhatsApp:
+                        <a href="https://wa.me/5491100000000" target="_blank" rel="noopener"
+                           class="text-amber-500 hover:text-amber-400 transition">+54 9 11 0000-0000</a>
+                    </li>
+                    <li>
+                        Email:
+                        <a href="mailto:contacto@essence-ejemplo.com.ar"
+                           class="text-amber-500 hover:text-amber-400 transition">contacto@essence-ejemplo.com.ar</a>
+                    </li>
+                    <li>Instagram: <span class="text-white">@essence.ejemplo</span></li>
+                    <li>Horario: Lun. a vie. de 9:00 a 18:00 hs · Sáb. de 9:00 a 13:00 hs</li>
+                </ul>
+            </section>
+
+        </div>
+        <div class="border-t border-gray-800 py-4 px-6 text-center text-xs text-gray-500">
+            © 2026 ESSENCE · Todos los derechos reservados
         </div>
     </footer>
 
@@ -153,11 +195,10 @@
             </div>
         </aside>
     </div>
- 
-    
+
+    <script src="{{ url_for('static', filename='js/carrito.js') }}"></script>
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
     <script src="{{ url_for('static', filename='js/tienda.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
-    <script src="{{ url_for('static', filename='js/carrito.js') }}"></script>
