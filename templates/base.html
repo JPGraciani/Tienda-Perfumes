@@ -44,7 +44,7 @@
                 <!-- Derecha: Favoritos, Perfil y Carrito con contador -->
                 <div class="flex items-center gap-2 sm:gap-4">
                     <!-- Favoritos -->
-                    <button type="button" title="Favoritos"
+                    <button type="button" title="Favoritos" onclick="location.href='/?fav=1'"
                         class="p-2 rounded-full text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 116.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z"/>
@@ -86,6 +86,14 @@
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {% block content %}{% endblock %}
     </main>
+
+    <footer class="bg-white border-t border-gray-200 text-sm text-gray-600">
+        <div class="max-w-7xl mx-auto px-4 py-8 grid gap-6 sm:grid-cols-3">
+            <div id="como-comprar"><h3 class="font-bold text-gray-900 mb-1">Cómo comprar</h3><p>Elegí tu perfume, agregalo al carrito y finalizá la compra.</p></div>
+            <div id="envios"><h3 class="font-bold text-gray-900 mb-1">Envíos</h3><p>Hacemos envíos a todo el país.</p></div>
+            <div id="contacto"><h3 class="font-bold text-gray-900 mb-1">Contacto</h3><p>[Completá tu WhatsApp, Instagram o email]</p></div>
+        </div>
+    </footer>
 
     <!-- Carrito Lateral Desplegable (Drawer Global) -->
     <div id="carrito-overlay" class="fixed inset-0 z-50 hidden">
@@ -148,6 +156,7 @@
  
     
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/tienda.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>
